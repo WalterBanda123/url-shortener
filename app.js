@@ -1,0 +1,95 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const { nanoid } = require('nanoid');
+const rateLimit = require('express-rate-limit');
+const Url = require('./models/Url');
+const redisClient = require('./config/redis');
+const app = express();
+const compression = require('compression');
+app.use(compression());
+// Connect to MongoDB
+mongoose.connect(process.env.MONGODB_URI, {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+  serverSelectionTimeoutMS: 5000
+});
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: process.env.RATE_LIMIT_WINDOW * 60 * 1000,
+  max: process.env.RATE_LIMIT_MAX
+});
+
+// Middleware
+app.use(express.json());
+app.use(limiter);
+
+// Generate short URL
+app.post('/api/shorten', async (req, res) => {
+  const { originalUrl } = req.body;
+  const baseUrl = process.env.BASE_URL;
+
+  // Validate URL
+  try {
+    new URL(originalUrl);
+  } catch (err) {
+    return res.status(400).json({ error: 'Invalid URL' });
+  }
+
+  // Check cache first
+//   const cachedUrl = await redisClient.get(originalUrl);
+//   if (cachedUrl) {
+//     return res.json({ shortUrl: cachedUrl });
+//   }
+
+  // Create short code
+  const shortCode = nanoid(10);
+  const shortUrl = `${baseUrl}/${shortCode}`;
+
+  // Save to database
+  const url = new Url({ originalUrl, shortCode });
+  await url.save();
+
+  // Cache results
+  await Promise.all([
+    redisClient.set(shortCode, originalUrl, { EX: 3600 }), // 1 hour cache
+    redisClient.set(originalUrl, shortUrl, { EX: 3600 })
+  ]);
+
+  res.json({ shortUrl });
+});
+
+// Redirect short URL
+app.get('/:code', async (req, res) => {
+  const { code } = req.params;
+
+  // Check cache first
+  const cachedUrl = await redisClient.get(code);
+  if (cachedUrl) {
+    await Url.findOneAndUpdate(
+      { shortCode: code },
+      { $inc: { clicks: 1 } }
+    ).lean();
+    return res.redirect(cachedUrl);
+  }
+
+  // Database lookup
+  const url = await Url.findOneAndUpdate(
+    { shortCode: code },
+    { $inc: { clicks: 1 } },
+    { new: true, lean: true }
+  );
+
+  if (url) {
+    await redisClient.set(code, url.originalUrl, { EX: 3600 });
+    return res.redirect(url.originalUrl);
+  }
+
+  res.status(404).json({ error: 'URL not found' });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
