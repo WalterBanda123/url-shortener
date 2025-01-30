@@ -6,3 +6,4 @@ script/dist
 writable/tmp
 writable/data
 .DS_Store
+.env
