@@ -7,6 +7,7 @@ const Url = require('./models/Url');
 const redisClient = require('./config/redis');
 const app = express();
 const compression = require('compression');
+const axios = require('axios');
 app.use(compression());
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI, {
@@ -60,6 +61,28 @@ app.post('/api/shorten', async (req, res) => {
   res.json({ shortUrl });
 });
 
+async function sendSmsMetricsClick(url) {
+  const url = 'https://staging-rtb-dynatondata.herokuapp.com/sms/metrics/click?token=7668c285-0014-4d8a-8e86-446add67fa71';
+  
+  const data = {
+      url: url
+  };
+  
+  const headers = {
+      'Content-Type': 'application/json',
+      'User-Agent': 'insomnia/10.3.1'
+  };
+  
+  try {
+      const response = await axios.post(url, data, { headers });
+      console.log('Response:', response.data);
+      return response.data;
+  } catch (error) {
+      console.error('Error:', error.response ? error.response.data : error.message);
+      return
+  }
+}
+
 // Redirect short URL
 app.get('/:code', async (req, res) => {
   const { code } = req.params;
@@ -71,7 +94,8 @@ app.get('/:code', async (req, res) => {
       { shortCode: code },
       { $inc: { clicks: 1 } }
     ).lean();
-    return res.redirect(cachedUrl);
+    res.redirect(cachedUrl);
+    await sendSmsMetricsClick(cachedUrl);
   }
 
   // Database lookup
@@ -83,7 +107,9 @@ app.get('/:code', async (req, res) => {
 
   if (url) {
     await redisClient.set(code, url.originalUrl, { EX: 3600 });
-    return res.redirect(url.originalUrl);
+    res.redirect(url.originalUrl);
+    await sendSmsMetricsClick(url.originalUrl);
+
   }
 
   res.status(404).json({ error: 'URL not found' });
