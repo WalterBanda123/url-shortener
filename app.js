@@ -94,8 +94,9 @@ app.get('/:code', async (req, res) => {
       { shortCode: code },
       { $inc: { clicks: 1 } }
     ).lean();
-    res.redirect(cachedUrl);
     await sendSmsMetricsClick(cachedUrl);
+
+    return res.redirect(cachedUrl);
   }
 
   // Database lookup
@@ -107,8 +108,8 @@ app.get('/:code', async (req, res) => {
 
   if (url) {
     await redisClient.set(code, url.originalUrl, { EX: 3600 });
-    res.redirect(url.originalUrl);
     await sendSmsMetricsClick(url.originalUrl);
+    return res.redirect(url.originalUrl);
 
   }
 
