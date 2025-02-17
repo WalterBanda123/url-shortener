@@ -9,6 +9,7 @@ const app = express();
 const compression = require('compression');
 const axios = require('axios');
 app.use(compression());
+app.set('trust proxy', 1);
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI, {
   useNewUrlParser: true,
