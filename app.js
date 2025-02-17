@@ -62,7 +62,7 @@ app.post('/api/shorten', async (req, res) => {
 });
 
 async function sendSmsMetricsClick(url) {
-  const url = 'https://staging-rtb-dynatondata.herokuapp.com/sms/metrics/click?token=7668c285-0014-4d8a-8e86-446add67fa71';
+  const apiURL = 'https://staging-rtb-dynatondata.herokuapp.com/sms/metrics/click?token=7668c285-0014-4d8a-8e86-446add67fa71';
   
   const data = {
       url: url
@@ -74,7 +74,7 @@ async function sendSmsMetricsClick(url) {
   };
   
   try {
-      const response = await axios.post(url, data, { headers });
+      const response = await axios.post(apiURL, data, { headers });
       console.log('Response:', response.data);
       return response.data;
   } catch (error) {
