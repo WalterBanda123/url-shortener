@@ -90,11 +90,13 @@ app.post('/api/update', async (req, res) => {
   res.json({ message: 'Campaign ID updated successfully' });
 });
 
-async function sendSmsMetricsClick(url) {
-  const apiURL = 'https://staging-rtb-dynatondata.herokuapp.com/sms/metrics/click?token=7668c285-0014-4d8a-8e86-446add67fa71';
+async function sendSmsMetricsClick(campaignId) {
+  const apiURL = `${process.env.SMS_METRICS_API_URL}/sms/metrics/clicks`;
+  console.log('apiURL', apiURL);
   
   const data = {
-      url: url
+      campaignId: campaignId,
+      totalClicks: 1,
   };
   
   const headers = {
@@ -119,13 +121,16 @@ app.get('/:code', async (req, res) => {
   // Check cache first
   const cachedUrl = await redisClient.get(code);
   if (cachedUrl) {
-    await Url.findOneAndUpdate(
+    let focusUrl = await Url.findOneAndUpdate(
       { shortCode: code },
       { $inc: { clicks: 1 } }
     ).lean();
-    await sendSmsMetricsClick(cachedUrl);
+    console.log('focusUrl', focusUrl);
 
-    return res.redirect(cachedUrl);
+    res.redirect(cachedUrl);
+    await sendSmsMetricsClick(focusUrl.campaignId);
+    return;
+
   }
 
   // Database lookup
@@ -137,8 +142,9 @@ app.get('/:code', async (req, res) => {
 
   if (url) {
     await redisClient.set(code, url.originalUrl, { EX: 3600 });
-    await sendSmsMetricsClick(url.originalUrl);
-    return res.redirect(url.originalUrl);
+    res.redirect(url.originalUrl);
+    await sendSmsMetricsClick(url.campaignId);
+    return;
 
   }
 
