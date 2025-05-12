@@ -62,6 +62,34 @@ app.post('/api/shorten', async (req, res) => {
   res.json({ shortUrl });
 });
 
+// update shortUrl with campaignId
+app.post('/api/update', async (req, res) => {
+  const { shortUrl, campaignId } = req.body;
+
+  // Validate URL
+  try {
+    new URL(shortUrl);
+  } catch (err) {
+    return res.status(400).json({ error: 'Invalid URL' });
+  }
+
+  // Extract short code from URL
+  const shortCode = shortUrl.split('/').pop();
+
+  // Update database
+  const url = await Url.findOneAndUpdate(
+    { shortCode },
+    { campaignId },
+    { new: true, lean: true }
+  );
+
+  if (!url) {
+    return res.status(404).json({ error: 'URL not found' });
+  }
+
+  res.json({ message: 'Campaign ID updated successfully' });
+});
+
 async function sendSmsMetricsClick(url) {
   const apiURL = 'https://staging-rtb-dynatondata.herokuapp.com/sms/metrics/click?token=7668c285-0014-4d8a-8e86-446add67fa71';
   
