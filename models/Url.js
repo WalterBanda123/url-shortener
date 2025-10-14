@@ -17,16 +17,11 @@ const urlSchema = new mongoose.Schema({
     required: true,
     default: 0
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-    index: true
-  },
   campaignId: {
     type: String,
     index: true
   },
-});
+}, { timestamps: true });
 
 // Compound index for faster queries
 urlSchema.index({ shortCode: 1, originalUrl: 1 });
