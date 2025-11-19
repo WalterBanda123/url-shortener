@@ -6,6 +6,14 @@ const urlSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  title: {
+    type: String,
+    index: true
+  },
+  ownerUserId: {
+    type: String,
+    index: true
+  },
   shortCode: {
     type: String,
     required: true,
@@ -20,6 +28,13 @@ const urlSchema = new mongoose.Schema({
   campaignId: {
     type: String,
     index: true
+  },
+  ownerUserId: {
+    type: String,
+    index: true
+  },
+  title: {
+    type: String
   },
 }, { timestamps: true });
 

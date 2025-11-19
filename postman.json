@@ -1,0 +1,162 @@
+{
+  "info": {
+    "_postman_id": "b1d3d780-6f4a-4c2f-9b2d-8a7f2e1c9a2b",
+    "name": "URL Shortener API",
+    "description": "Postman collection for the URL Shortener API (shorten, update campaign, redirect, owner links, update url).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Shorten URL",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originalUrl\": \"https://example.com/very/long/path\",\n  \"title\": \"Example Site\",\n  \"ownerUserId\": \"owner-123\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/shorten", "host": ["{{baseUrl}}"], "path": ["api","shorten"] },
+        "description": "Create a new short URL. Body: { originalUrl, title?, ownerUserId? } -> Response: { shortUrl, shortCode, title, ownerUserId }"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "var json;",
+              "try { json = pm.response.json(); } catch (e) { pm.test('Response is valid JSON', function(){ pm.expect.fail('Invalid JSON'); }); }",
+              "pm.test('Response contains shortUrl and shortCode', function () { pm.expect(json).to.have.property('shortUrl'); pm.expect(json).to.have.property('shortCode'); });",
+              "if (json.shortUrl) {",
+              "  pm.environment.set('shortUrl', json.shortUrl);",
+              "  var parts = json.shortUrl.split('/');",
+              "  pm.environment.set('shortCode', parts.pop());",
+              "}",
+              "if (json.ownerUserId) { pm.environment.set('ownerUserId', json.ownerUserId); }"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Example - Shortened",
+          "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"originalUrl\": \"https://example.com/very/long/path\", \"title\": \"Example Site\", \"ownerUserId\": \"owner-123\" }" }, "url": { "raw": "{{baseUrl}}/api/shorten" } },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": "{\n  \"shortUrl\": \"http://localhost:3000/abc123\",\n  \"shortCode\": \"abc123\",\n  \"title\": \"Example Site\",\n  \"ownerUserId\": \"owner-123\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Update Campaign ID",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"shortUrl\": \"{{shortUrl}}\",\n  \"campaignId\": \"campaign-123\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/update", "host": ["{{baseUrl}}"], "path": ["api","update"] },
+        "description": "Attach or update a campaignId for a generated short URL. Body: { shortUrl, campaignId }"
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('Status code is 200 or 404', function () { pm.expect(pm.response.code === 200 || pm.response.code === 404).to.be.ok; });" ] } } ],
+      "response": [
+        {
+          "name": "Example - Updated Campaign",
+          "originalRequest": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"shortUrl\": \"{{shortUrl}}\", \"campaignId\": \"campaign-123\" }" }, "url": { "raw": "{{baseUrl}}/api/update" } },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": "{\n  \"message\": \"Campaign ID updated successfully\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Redirect Short URL (follow redirects disabled)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/{{shortCode}}", "host": ["{{baseUrl}}"], "path": ["{{shortCode}}"] },
+        "description": "Use the `shortCode` environment variable (set by the Shorten request) to test redirect behavior. This request will redirect to the original URL if the code exists."
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "// If Postman follows redirects, the final status may be 200 from the target. Otherwise expect 302/301 redirect status.", "pm.test('Status code is redirect or OK', function () { pm.expect([200, 301, 302]).to.include(pm.response.code); });" ] } } ]
+    },
+    {
+      "name": "Get Links By Owner",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/owner/{{ownerUserId}}/links", "host": ["{{baseUrl}}"], "path": ["api","owner","{{ownerUserId}}","links"] },
+        "description": "Retrieve all short links for the provided ownerUserId. Replace `{{ownerUserId}}` in the URL or set the environment variable."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "var json = {};",
+              "try { json = pm.response.json(); } catch (e) { pm.test('Response is valid JSON', function(){ pm.expect.fail('Invalid JSON'); }); }",
+              "pm.test('Response contains urls array', function () { pm.expect(json).to.have.property('urls'); pm.expect(json.urls).to.be.an('array'); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Example - Owner Links",
+          "originalRequest": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/owner/owner-123/links" } },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": "{\n  \"urls\": [ { \"originalUrl\": \"https://example.com\", \"shortCode\": \"abc123\", \"title\": \"Example Site\", \"ownerUserId\": \"owner-123\" } ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "Update URL Title and Shortcode",
+      "request": {
+        "method": "PUT",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"New Title\",\n  \"newShortCode\": \"custom123\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/url/{{shortCode}}", "host": ["{{baseUrl}}"], "path": ["api","url","{{shortCode}}"] },
+        "description": "Update the URL's title and/or shortcode. Provide `{{shortCode}}` of existing record. If `newShortCode` is provided it must be unique."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 or 404', function () { pm.expect([200,404]).to.include(pm.response.code); });",
+              "var json = {};",
+              "try { json = pm.response.json(); } catch (e) { /* ignore non-json errors */ }",
+              "if (json && json.url && json.url.shortCode) { pm.environment.set('shortCode', json.url.shortCode); pm.environment.set('shortUrl', '{{baseUrl}}/' + json.url.shortCode); }"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Example - URL Updated",
+          "originalRequest": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"title\": \"New Title\", \"newShortCode\": \"custom123\" }" }, "url": { "raw": "{{baseUrl}}/api/url/oldCode123" } },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [ { "key": "Content-Type", "value": "application/json" } ],
+          "body": "{\n  \"message\": \"URL updated successfully\",\n  \"url\": { \"originalUrl\": \"https://example.com/very/long/path\", \"shortCode\": \"custom123\", \"title\": \"New Title\" }\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "shortUrl", "value": "", "type": "string" },
+    { "key": "shortCode", "value": "", "type": "string" },
+    { "key": "ownerUserId", "value": "owner-123", "type": "string" }
+  ]
+}
