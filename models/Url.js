@@ -6,24 +6,9 @@ const urlSchema = new mongoose.Schema({
     required: true,
     index: true
   },
-  title: {
+  name: {
     type: String,
     index: true
-  },
-  ownerUserId: {
-    type: String,
-    index: true
-  },
-  shortCode: {
-    type: String,
-    required: true,
-    unique: true,
-    index: true
-  },
-  clicks: {
-    type: Number,
-    required: true,
-    default: 0
   },
   campaignId: {
     type: String,
@@ -32,13 +17,7 @@ const urlSchema = new mongoose.Schema({
   ownerUserId: {
     type: String,
     index: true
-  },
-  title: {
-    type: String
-  },
+  }
 }, { timestamps: true });
-
-// Compound index for faster queries
-urlSchema.index({ shortCode: 1, originalUrl: 1 });
 
 module.exports = mongoose.model('Url', urlSchema);
