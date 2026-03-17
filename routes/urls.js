@@ -35,17 +35,31 @@ router.post('/', async (req, res) => {
   }
 });
 
-// POST /api/urls/:id/codes — create a short code for a URL
-router.post('/:id/codes', async (req, res) => {
-  const { id } = req.params;
-  const { title } = req.body;
+// POST /api/urls/codes — create a short code for a URL
+router.post('/codes', async (req, res) => {
+  const { urlId, title, customCode } = req.body;
   const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
 
+  if (!urlId) {
+    return error(res, 'urlId is required', 400);
+  }
+
+  if (customCode !== undefined) {
+    if (typeof customCode !== 'string' || !/^[A-Za-z0-9_-]{3,30}$/.test(customCode)) {
+      return error(res, 'customCode must be 3-30 chars; letters, numbers, underscore or hyphen only', 400);
+    }
+
+    const existing = await ShortCode.findOne({ code: customCode });
+    if (existing) {
+      return error(res, 'This custom code is already taken', 409);
+    }
+  }
+
   try {
-    const url = await Url.findById(id);
+    const url = await Url.findById(urlId);
     if (!url) return error(res, 'URL not found', 404);
 
-    const code = nanoid(10);
+    const code = customCode || nanoid(10);
     const shortCode = await ShortCode.create({ code, urlId: url._id, title });
 
     await redisClient.set(code, url.originalUrl, { EX: 3600 });
