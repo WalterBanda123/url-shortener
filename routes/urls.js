@@ -60,13 +60,14 @@ router.post('/codes', async (req, res) => {
     if (!url) return error(res, 'URL not found', 404);
 
     const code = customCode || nanoid(10);
-    const shortCode = await ShortCode.create({ code, urlId: url._id, title });
+    const shortUrl = `${baseUrl}/${code}`;
+    const shortCode = await ShortCode.create({ code, urlId: url._id, title, shortUrl });
 
     await redisClient.set(code, url.originalUrl, { EX: 3600 });
 
     return success(res, 'Short code created successfully', {
       shortCode: shortCode.code,
-      shortUrl: `${baseUrl}/${shortCode.code}`,
+      shortUrl: shortCode.shortUrl,
       title: shortCode.title || null,
       urlId: url._id
     }, 201);

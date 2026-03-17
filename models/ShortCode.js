@@ -15,6 +15,9 @@ const shortCodeSchema = new mongoose.Schema({
   },
   title: {
     type: String
+  },
+  shortUrl: {
+    type: String
   }
 }, { timestamps: true });
 

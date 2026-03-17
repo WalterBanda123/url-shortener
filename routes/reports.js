@@ -26,8 +26,11 @@ router.get('/:shortCode', async (req, res) => {
       .sort({ date: 1 })
       .lean();
 
+    const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+
     return success(res, 'Daily report fetched successfully', {
       shortCode: sc.code,
+      shortUrl: sc.shortUrl || `${baseUrl}/${sc.code}`,
       urlId: sc.urlId,
       daily: data.map(d => ({ date: d.date, totalClicks: d.totalClicks }))
     });
@@ -63,8 +66,11 @@ router.get('/:shortCode/breakdown', async (req, res) => {
       ])
     ]);
 
+    const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+
     return success(res, 'Breakdown fetched successfully', {
       shortCode: sc.code,
+      shortUrl: sc.shortUrl || `${baseUrl}/${sc.code}`,
       devices: byDevice.map(d => ({ deviceType: d._id, count: d.count })),
       countries: byCountry.map(c => ({ country: c._id, count: c.count })),
       referrers: byReferrer.map(r => ({ referrer: r._id, count: r.count }))
@@ -170,11 +176,14 @@ router.get('/owner/:ownerUserId', async (req, res) => {
 
     const s = summary[0] || { totalClicks: 0, uniqueIPs: [] };
 
+    const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+
     const urlBreakdown = perCode.map(pc => {
       const codeDoc = codeLookup[pc._id.toString()];
       const urlDoc = codeDoc ? urlLookup[codeDoc.urlId.toString()] : null;
       return {
         shortCode: codeDoc?.code || pc._id,
+        shortUrl: codeDoc?.shortUrl || `${baseUrl}/${codeDoc?.code || pc._id}`,
         shortCodeTitle: codeDoc?.title || null,
         urlName: urlDoc?.name || null,
         originalUrl: urlDoc?.originalUrl || null,
